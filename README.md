@@ -9,9 +9,9 @@ Ask questions about research papers and see the exact page each answer comes fro
 - If nothing in the papers looks related, it says so. Questions close to the topic can still get through; see [Results](#results).
 - Citations and numbers in a written answer are checked against the source text.
 
-<img src="docs/screenshot.png" width="620" alt="A question, the best matching passage, and the same passage highlighted on the PDF page">
+<img src="docs/screenshot.png" width="620" alt="A question, the written answer with its citation, and the cited passage highlighted on the PDF page">
 
-*Asking this project's own guide a question. Written answers and meaning search are off here.*
+*The live app answering a question about this project's own guide. Always check the answer against the page.*
 
 ## Run it
 
