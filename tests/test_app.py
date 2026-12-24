@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import streamlit
 from streamlit import config
 from streamlit.runtime.secrets import secrets_singleton
 from streamlit.testing.v1 import AppTest
@@ -16,7 +17,7 @@ APP = str(Path(__file__).resolve().parents[1] / "app" / "app.py")
 
 @pytest.fixture
 def app(monkeypatch):
-    for name in ("LLM_API_KEY", "LLM_URL", "LLM_MODEL", "DOWNLOAD_SEARCH_MODEL"):
+    for name in ("LLM_API_KEY", "LLM_URL", "LLM_MODEL", "DOWNLOAD_SEARCH_MODEL", "DAILY_ANSWERS"):
         monkeypatch.setenv(name, "")
 
     def no_model(*_args):
@@ -86,6 +87,7 @@ def test_written_answer_cannot_load_images(app, paper, monkeypatch):
     app.chat_input[0].set_value("What accuracy did the tracker reach?").run()
     assert not app.exception
     assert r"!\[x\]" in app.chat_message[-1].markdown[0].value
+    assert "can be wrong" in app.chat_message[-1].caption[0].value
 
 
 def test_adding_a_paper_does_not_repeat_the_slow_work(app, paper, make_pdf, monkeypatch):
@@ -156,3 +158,20 @@ def test_mistake_in_the_key_file_is_explained(monkeypatch, tmp_path, content, wa
     assert not page.exception
     assert any("quotes" in warning.value for warning in page.warning) == warned
     assert any(f"Written answers: {status}" in text.value for text in page.markdown)
+
+
+def test_daily_limit_is_shared_and_search_still_works(app, paper, monkeypatch):
+    asked = []
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setenv("DAILY_ANSWERS", "2")
+    monkeypatch.setattr(ChatModel, "complete", lambda *_: asked.append(1) or "It was 91.4 percent [1].")
+    streamlit.cache_resource.clear()
+    for visitor in range(3):  # each one is a new visit, like reloading the page
+        page = AppTest.from_file(APP, default_timeout=30).run()
+        page.file_uploader[0].upload("traffic.pdf", paper, "application/pdf").run()
+        page.chat_input[0].set_value("What accuracy did the tracker reach?").run()
+        assert not page.exception
+        assert page.expander[0].label == "[1] Page 2 · traffic"
+        assert any("used up" in info.value for info in page.info) == (visitor == 2)
+    assert len(asked) == 2
+    streamlit.cache_resource.clear()

@@ -32,7 +32,11 @@ It works straight away as a search tool. Two parts are optional:
 | Written answers | A short answer with citations | Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and add an API key from Groq or another provider with an OpenAI-style API |
 | Meaning search | Finds passages that use different words from your question | Switch on **Meaning search** in the sidebar (downloads a 67 MB model once, to `.cache/paper-rag` in your user folder) |
 
-**Privacy:** papers are kept in memory only. With written answers on, your question and up to six matching passages are sent to the AI provider. The full PDF is not.
+**Privacy:** papers are kept in memory only, on the computer that runs the app. With written answers on, your question and up to six matching passages are sent to the AI provider. The full PDF is not.
+
+## Put it online
+
+On [Streamlit Community Cloud](https://share.streamlit.io), choose this repository, the branch `main` and the file `app/app.py`. Paste the contents of your `secrets.toml` into the app's **Secrets** box. Never commit that file.
 
 ## How it works
 
@@ -67,11 +71,29 @@ What this shows:
 
 Meaning search took about 40 to 55 ms per passage to prepare on a laptop CPU, so roughly 2 seconds for a typical paper. Keyword search needs no preparation worth noticing.
 
-This is a small test, so differences of one or two questions mean little. The reworded and harder questions were written by the AI assistant used on this project, not by real users. Written answers have not been tested with a real AI model yet. The papers are not included because of copyright; the questions are in `evaluation/questions.json`.
+This is a small test, so differences of one or two questions mean little. The reworded and harder questions were written by the AI assistant used on this project, not by real users. The papers are not included because of copyright; the questions are in `evaluation/questions.json`.
+
+### Written answers
+
+The same questions, answered by `openai/gpt-oss-120b` on Groq with keyword search:
+
+| Result | Original questions | Reworded questions |
+|---|---|---|
+| Correct | 21 of 24 | 18 of 24 |
+| Partly correct | 1 | 3 |
+| Wrong | 1 | 0 |
+| "Not found", although the paper has the answer | 1 | 3 |
+
+All 14 unrelated questions were refused: search stopped 10, and the model refused the other 4.
+
+- **The wrong answer looked convincing.** Asked about the MicroBERT loss formula, the model listed the wrong terms, with real citations and no warning. Search had not found the passage with the formula, so the model pieced an answer together from related text. A stricter prompt did not fix it.
+- **Most other weak answers had the same cause:** the right passage was not among the six the model was given.
+- **How they were judged:** each question was asked once. The AI assistant used on this project compared the answers with the expected evidence, and looked up the doubtful ones in the papers. No independent person has checked them.
 
 ```
 python scripts/evaluate.py FOLDER_WITH_PDFS
 python scripts/evaluate.py FOLDER_WITH_PDFS --semantic
+python scripts/evaluate_answers.py FOLDER_WITH_PDFS --save replies.json
 ```
 
 ## Limits
@@ -80,7 +102,7 @@ python scripts/evaluate.py FOLDER_WITH_PDFS --semantic
 - Tables and equations are read as plain text, so their layout is lost.
 - Page numbers are positions in the PDF, which can differ from the printed number.
 - Each question is answered on its own. Follow-ups such as "and the second one?" do not remember the last answer.
-- A visit is limited to 30 questions, and reloading the page starts a new visit. A public demo also needs a spending limit at the AI provider.
+- A visit is limited to 30 questions, and all visitors share 80 written answers a day (`DAILY_ANSWERS`). After that, search still works. The count is kept in memory, so restarting the app resets it. With a paid key, also set a spending limit at the AI provider.
 - A sentence that continues on the next page is cut in two.
 
 ## Tests

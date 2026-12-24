@@ -9,6 +9,7 @@
 | `search.py` | Question to best passages | BM25 for exact words, embeddings for meaning, merged by rank |
 | `llm.py` | Talk to the AI provider | One function that sends text and explains errors |
 | `answer.py` | Passages to checked answer | Strict prompt, then code that checks the reply |
+| `limit.py` | Protect the API key | One daily count shared by all visitors |
 | `app/app.py` | The web page | Streamlit |
 
 ## Design questions
@@ -36,6 +37,9 @@ Four steps: weak matches are refused before the model is asked; the prompt allow
 
 **How did you test it?**
 24 questions with known evidence, each asked in two wordings, and 14 unrelated questions, on 20 papers. With keywords, the right passage was in the top 6 for 22 of 24 original questions and 17 of 24 reworded ones. It is a small test and I say so.
+
+**How good are the written answers?**
+On 24 questions, 21 answers were correct, 1 was partly correct, 1 was wrong, and 1 was "not found" although the paper had the answer. With reworded questions, 18 were correct. All 14 unrelated questions were refused. The wrong answer had real citations and no warning, because search missed the right passage and the model used related text instead. So better search would help more than a better prompt.
 
 **Did meaning search help?**
 Not clearly. It put 12 right passages first instead of 10, but it also lost some passages that keywords had found. On reworded questions, where I expected it to win, it did not. So it is off by default. Possible reasons are the small model, long passages that mix several ideas, and research papers being full of exact terms. I have not tested which one it is.

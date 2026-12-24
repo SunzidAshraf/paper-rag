@@ -16,17 +16,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from paper_rag.answer import Answer, answer_question, plain_markdown
 from paper_rag.chunking import Passage, make_passages
+from paper_rag.limit import DailyLimit
 from paper_rag.llm import ChatModel, LlmError
 from paper_rag.pdf import PdfError, read_pdf, render_page
 from paper_rag.search import FastEmbedder, Hit, Index
 
 MAX_PAPERS = 10
-MAX_QUESTIONS = 30  # per visit, so one visitor cannot use up the free limit
+MAX_QUESTIONS = 30  # per visit
+DAILY_ANSWERS = 80  # written answers a day for all visitors together; Groq's free limit was 100 requests a day
 
 
 def settings() -> dict[str, str]:
     """Environment variables first, then .streamlit/secrets.toml."""
-    names = ("LLM_API_KEY", "LLM_URL", "LLM_MODEL", "DOWNLOAD_SEARCH_MODEL")
+    names = ("LLM_API_KEY", "LLM_URL", "LLM_MODEL", "DOWNLOAD_SEARCH_MODEL", "DAILY_ANSWERS")
     values = {name: os.environ[name] for name in names if name in os.environ}
     try:
         values = {name: str(st.secrets[name]) for name in names if name in st.secrets} | values
@@ -34,6 +36,12 @@ def settings() -> dict[str, str]:
         if any(Path(file).exists() for file in st.config.get_option("secrets.files")):
             st.warning('The file secrets.toml has a mistake in it. The key must be in quotes: LLM_API_KEY = "your key"')
     return values
+
+
+@st.cache_resource(show_spinner=False)
+def daily_limit(answers: str) -> DailyLimit:
+    """One counter for all visitors, because cache_resource is shared between them."""
+    return DailyLimit(int(answers) if answers.strip().isdecimal() else DAILY_ANSWERS)
 
 
 @st.cache_resource(show_spinner="Loading meaning search…")
@@ -88,6 +96,8 @@ def show_entry(entry: dict, papers: dict[str, bytes], key: str) -> None:
         answer: Answer | None = entry["answer"]
         if entry["error"]:
             st.error(entry["error"])
+        if entry["limited"]:
+            st.info("Today's limit for written answers is used up. Search still works.")
         if not hits or (answer and not answer.found):
             st.write("**Not found in your papers.** Try the words the paper itself would use.")
             if hits:
@@ -97,6 +107,7 @@ def show_entry(entry: dict, papers: dict[str, bytes], key: str) -> None:
             st.markdown(plain_markdown(answer.text))
             for warning in answer.warnings:
                 st.warning(warning)
+            st.caption("Written by AI, and it can be wrong. Check it against the page below.")
             show_sources(hits, list(answer.cited) or list(range(1, len(hits) + 1)), papers, key)
         else:
             st.write("Best matching passages:")
@@ -118,6 +129,11 @@ def main() -> None:
     uploads = st.file_uploader(
         f"Research papers (PDF, up to {MAX_PAPERS})", type="pdf", accept_multiple_files=True, max_upload_size=25
     )
+    if model:
+        st.caption(
+            "Your question and the matching passages are sent to an AI provider. The full PDF is not. "
+            "Do not upload confidential papers."
+        )
     with st.sidebar:
         st.subheader("Options")
         embedder = None
@@ -138,8 +154,6 @@ def main() -> None:
                     st.session_state.download_failed = False
                     st.rerun()
         st.write("Written answers: " + ("on" if model else "off (no API key)"))
-        if model:
-            st.caption("Your question and the matching passages are sent to the AI provider. The full PDF is not.")
         if st.session_state.history and st.button("Clear questions"):
             st.session_state.history = []
             st.rerun()
@@ -192,10 +206,18 @@ def main() -> None:
         with st.chat_message("user"):
             st.text(question.strip())
         versions = {name: hash(data) for name, data in papers.items()}
-        entry: dict = {"question": question.strip(), "answer": None, "error": "", "versions": versions}
+        entry: dict = {
+            "question": question.strip(),
+            "answer": None,
+            "error": "",
+            "limited": False,
+            "versions": versions,
+        }
         with st.spinner("Searching your papers…"):
             entry["hits"] = index.search(question)
-            if model and entry["hits"]:
+            if model and entry["hits"] and not daily_limit(values.get("DAILY_ANSWERS", "")).take():
+                entry["limited"] = True
+            elif model and entry["hits"]:
                 try:
                     entry["answer"] = answer_question(question, entry["hits"], model)
                 except LlmError as error:
