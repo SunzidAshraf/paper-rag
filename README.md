@@ -2,6 +2,8 @@
 
 Ask questions about research papers and see the exact page each answer comes from.
 
+**[Try it online](https://sunzidashraf-paper-rag-appapp-krshrb.streamlit.app)** (it may need a minute to wake up). Please do not upload confidential papers.
+
 - Upload up to 10 PDFs and ask in plain English.
 - Every source opens on the original page with the passage highlighted.
 - If nothing in the papers looks related, it says so. Questions close to the topic can still get through; see [Results](#results).
