@@ -1,0 +1,134 @@
+{
+  "answerable": [
+    {
+      "question": "How many times faster is the distilled LLaMA model than Meta-Llama-3-8B at batch size 32?",
+      "paper": "Scaling Down LLaMA 3",
+      "evidence": "10.93"
+    },
+    {
+      "question": "What perplexity did the distillation model get on cosmopedia?",
+      "paper": "Scaling Down LLaMA 3",
+      "evidence": "7.9484"
+    },
+    {
+      "question": "How many parameters does TinyDecoder have?",
+      "paper": "Scaling Down LLaMA 3",
+      "evidence": "8.7M"
+    },
+    {
+      "question": "What is the throughput of Meta-Llama-3-8B with a batch size of 1?",
+      "paper": "Scaling Down LLaMA 3",
+      "evidence": "1.35"
+    },
+    {
+      "question": "How is throughput defined for the LLaMA models?",
+      "paper": "Scaling Down LLaMA 3",
+      "evidence": "samples processed per second"
+    },
+    {
+      "question": "Which large model provides the rationales in Distilling step-by-step?",
+      "paper": "Distilling Step-by-Step",
+      "evidence": "540B PaLM"
+    },
+    {
+      "question": "Which sizes of T5 were compared with large language models?",
+      "paper": "Distilling Step-by-Step",
+      "evidence": "770M T5-Large"
+    },
+    {
+      "question": "How much of the e-SNLI data is enough to beat standard finetuning?",
+      "paper": "Distilling Step-by-Step",
+      "evidence": "12.5%"
+    },
+    {
+      "question": "What is PINTO tuning?",
+      "paper": "Distilling Step-by-Step",
+      "evidence": "PINTO tuning refers"
+    },
+    {
+      "question": "How are the edges of the graph decided in the Bangla fake news model?",
+      "paper": "RoBERTa-GCN",
+      "evidence": "Edges are defined"
+    },
+    {
+      "question": "Why is pooling applied to RoBERTa word embeddings?",
+      "paper": "RoBERTa-GCN",
+      "evidence": "pooling process reduces"
+    },
+    {
+      "question": "What does the probability of attack success measure?",
+      "paper": "RoBERTa-GCN",
+      "evidence": "how often such attacks"
+    },
+    {
+      "question": "Which DistilBERT classifier was best for the Ferguson event?",
+      "paper": "Leveraging_BERT",
+      "evidence": "best-performing model"
+    },
+    {
+      "question": "Which combination worked best for the Sydney siege rumours?",
+      "paper": "Leveraging_BERT",
+      "evidence": "best for Sydney siege"
+    },
+    {
+      "question": "After how many steps did MACCC learn the best cooling policy?",
+      "paper": "Distributed_Data_Center",
+      "evidence": "after 55 steps"
+    },
+    {
+      "question": "Which algorithm is MACCC compared against?",
+      "paper": "Distributed_Data_Center",
+      "evidence": "Independent Q-learning"
+    },
+    {
+      "question": "What is the maximum CPU temperature allowed for the UniSCool system?",
+      "paper": "Performance_assessment",
+      "evidence": "lower than 80"
+    },
+    {
+      "question": "How much cooling energy did direct-to-chip liquid cooling save?",
+      "paper": "Performance_assessment",
+      "evidence": "69%"
+    },
+    {
+      "question": "Which server was used to test UniSCool?",
+      "paper": "Performance_assessment",
+      "evidence": "R740"
+    },
+    {
+      "question": "Where was the data centre used to test UniSCool?",
+      "paper": "Performance_assessment",
+      "evidence": "Barcelona"
+    },
+    {
+      "question": "What flow rate was used for deionized water in the skived fin test?",
+      "paper": "A_Heat_Transfer",
+      "evidence": "1.6 LPM"
+    },
+    {
+      "question": "Which refrigerant was used for two-phase heat transfer?",
+      "paper": "A_Heat_Transfer",
+      "evidence": "1336mzz"
+    },
+    {
+      "question": "What do the terms in the MicroBERT total loss formula mean?",
+      "paper": "MicroBERT",
+      "evidence": "cross entropy of the label"
+    },
+    {
+      "question": "In MicroBERT, what is the teacher softmax output used for?",
+      "paper": "MicroBERT",
+      "evidence": "soft-target"
+    }
+  ],
+  "unrelated": [
+    "What is the capital of Mongolia?",
+    "How do I bake sourdough bread?",
+    "What is the effect of caffeine on sleep in teenagers?",
+    "Who won the 2022 football World Cup?",
+    "What are the side effects of ibuprofen?",
+    "How tall is Mount Everest?",
+    "What is the GDP of Bangladesh?",
+    "Which crops grow best in sandy soil?"
+  ]
+}
