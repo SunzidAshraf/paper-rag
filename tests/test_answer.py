@@ -1,7 +1,7 @@
 import pytest
 import requests
 
-from paper_rag.answer import answer_question, build_prompt, check_answer
+from paper_rag.answer import answer_question, build_prompt, check_answer, plain_markdown
 from paper_rag.chunking import Passage
 from paper_rag.llm import DEFAULT_MODEL, ChatModel, LlmError
 from paper_rag.search import Hit
@@ -46,9 +46,41 @@ def test_other_bracket_style_is_understood():
     assert check_answer("Night was harder【2】.", HITS).text == "Night was harder[2]."
 
 
+@pytest.mark.parametrize(
+    ("reply", "cited"),
+    [("Good [1-2].", (1, 2)), ("Good [Passage 2].", (2,)), ("Good [1, page 2].", (1,)),
+     ("Good \u30101\u2020L3-L5\u3011.", (1,)), ("Good [1; 2].", (1, 2)), ("Good [2-9].", (2,))],
+)  # fmt: skip
+def test_citation_styles_of_different_models(reply, cited):
+    assert check_answer(reply, HITS).cited == cited
+
+
+def test_brackets_that_are_not_citations_are_kept():
+    assert "[12 clips]" in check_answer("It used [12 clips] and [0.1, 0.5] [1].", HITS).text
+    assert "[0.1, 0.5]" in check_answer("It used [12 clips] and [0.1, 0.5] [1].", HITS).text
+
+
+def test_partial_answer_is_kept():
+    answer = check_answer("It reached 91.4 percent [1]. The price is NOT_FOUND.", HITS)
+    assert answer.found
+    assert answer.text.endswith("The price is not stated in these passages.")
+    assert not check_answer("**NOT_FOUND** Passage [1] is about clips.", HITS).found
+    assert not check_answer("The price is NOT_FOUND.", HITS).found
+
+
+def test_notes_of_thinking_models_are_hidden():
+    assert check_answer("<think>maybe 77?</think>\nIt reached 91.4 percent [1].", HITS).text.startswith("It reached")
+    assert not check_answer("<think>never finished", HITS).found
+
+
 def test_warns_about_missing_citation_and_wrong_number():
     assert "no valid citation" in check_answer("It is good.", HITS).warnings[0]
     assert "95.2" in check_answer("Accuracy was 95.2 percent [1].", HITS).warnings[0]
+
+
+def test_links_images_and_formulas_are_switched_off():
+    assert plain_markdown("Good [1]. ![x](https://evil.test)") == r"Good \[1\]. !\[x\](https://evil.test)"
+    assert plain_markdown(r"\[x](y) <img> $5") == r"\\\[x\](y) \<img> \$5"
 
 
 def test_prompt_shows_paper_and_page():

@@ -35,7 +35,16 @@ So that an idea sitting on the border between two passages is complete in at lea
 Four steps: weak matches are refused before the model is asked; the prompt allows only the given passages; citations to passages that don't exist are removed; numbers missing from the cited passages are flagged. This lowers the risk but does not remove it. A wrong sentence can still carry a real citation, which is why the page is shown.
 
 **How did you test it?**
-24 questions with known evidence and 8 unrelated ones, on 20 papers. The right passage was in the top 6 for 22 of 24. It is a small test and I say so.
+24 questions with known evidence, each asked in two wordings, and 14 unrelated questions, on 20 papers. With keywords, the right passage was in the top 6 for 22 of 24 original questions and 17 of 24 reworded ones. It is a small test and I say so.
+
+**Did meaning search help?**
+Not clearly. It put 12 right passages first instead of 10, but it also lost some passages that keywords had found. On reworded questions, where I expected it to win, it did not. So it is off by default. Possible reasons are the small model, long passages that mix several ideas, and research papers being full of exact terms. I have not tested which one it is.
+
+**What if a PDF contains hidden instructions for the model?**
+The prompt says to ignore them, but a prompt is not a guarantee. So links and images in an answer are also switched off in code. Otherwise a hidden instruction could make the browser load an image from a stranger's website and leak the question.
+
+**What happens when several people use it at once?**
+The PDF library crashes if two threads use it together, and Streamlit gives each visitor a thread. A lock lets one PDF be read at a time. A test with 8 threads fails without the lock.
 
 **Why no vector database?**
 A few thousand passages fit in memory, and comparing them all is fast. For millions I would use FAISS or a vector database.

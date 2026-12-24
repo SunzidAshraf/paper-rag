@@ -1,5 +1,11 @@
-import pytest
+from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 
+import numpy as np
+import pytest
+from reportlab.pdfgen.canvas import Canvas
+
+from paper_rag import pdf
 from paper_rag.chunking import make_passages, split_sentences
 from paper_rag.pdf import SOFT_HYPHEN, Line, Page, PdfError, read_pdf, render_page
 
@@ -71,3 +77,66 @@ def test_highlight_marks_only_the_chosen_line(paper):
     assert yellow
     baseline = marked.height - (780 - 16)
     assert all(baseline - 14 <= y <= baseline + 6 for _, y in yellow)
+
+
+def test_many_visitors_at_once(paper):
+    """PDFium is not thread-safe. Without the lock this crashes."""
+    expected = read_pdf(paper)
+
+    def visit(_):
+        render_page(paper, 2, ("The tracker reached an accuracy of 91.4 percent.",))
+        return read_pdf(paper) == expected
+
+    with ThreadPoolExecutor(8) as pool:
+        assert all(pool.map(visit, range(80)))
+
+
+def test_huge_page_does_not_make_a_huge_picture():
+    buffer = BytesIO()
+    canvas = Canvas(buffer, pagesize=(14000, 14000))
+    canvas.drawString(60, 60, "Poster")
+    canvas.save()
+    assert max(render_page(buffer.getvalue(), 1).size) <= 2401
+
+
+@pytest.mark.parametrize(
+    ("stored", "expected"),
+    [
+        ("the token \ud45d and the total \ud441", "the token p and the total N"),  # cut-off math letters
+        ("\ud55c\uad6d\uc5b4 \ub17c\ubb38", "\ud55c\uad6d\uc5b4 \ub17c\ubb38"),  # a real Korean paper
+    ],
+)
+def test_cut_math_letters_are_repaired_but_korean_is_kept(monkeypatch, stored, expected):
+    class FakePage:
+        def get_textpage(self):
+            return self
+
+        def get_text_range(self):
+            return stored
+
+    class FakeDocument(list):
+        def close(self):
+            pass
+
+    monkeypatch.setattr(pdf, "_open", lambda _: FakeDocument([FakePage()]))
+    ((line,),) = pdf._read_lines(b"")
+    assert (line.raw, line.text) == (stored, expected)
+
+
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+def test_highlight_is_on_the_text_when_the_page_is_stored_sideways(rotation):
+    buffer = BytesIO()
+    canvas = Canvas(buffer, pagesize=(400, 600))
+    canvas.setPageRotation(rotation)
+    canvas.drawString(60, 300, "The tracker reached an accuracy")
+    canvas.save()
+    picture = render_page(buffer.getvalue(), 1, ("The tracker reached an accuracy",), 1.0)
+    pixels = [(i % picture.width, i // picture.width, p) for i, p in enumerate(picture.get_flattened_data())]
+
+    def box(points):
+        xs, ys = zip(*points, strict=True)
+        return np.array([min(xs), min(ys), max(xs), max(ys)])
+
+    marked = box([(x, y) for x, y, p in pixels if p == (255, 236, 130)])
+    text = box([(x, y) for x, y, p in pixels if sum(p) < 200])
+    assert abs(marked - text).max() <= 5

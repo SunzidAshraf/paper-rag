@@ -48,3 +48,28 @@ def test_meaning_search_finds_different_words():
     passages = [passage("Bread needs flour, water and salt."), passage("The automobile stopped at the red light.")]
     assert Index(passages).search("vehicle") == []
     assert Index(passages, FakeEmbedder()).search("vehicle")[0].passage.text.startswith("The automobile")
+
+
+def test_meaning_search_does_not_weaken_the_word_check():
+    """Words found only in passages that meaning search added must not make a question look related."""
+
+    class Unsure(FakeEmbedder):  # ranks passages, but is never close enough to be trusted
+        def passages(self, texts):
+            return super().passages(texts) * 0.5
+
+    passages = [passage("effect effect effect") for _ in range(6)]
+    passages += [passage(f"Topic number {n}") for n in range(30)]
+    passages.append(passage("The car has a side door. " + "Nothing else matters here. " * 60))
+    question = "car side effect ibuprofen"  # the long passage has two of these words, but ranks seventh
+    assert Index(passages).search(question) == []
+    assert Index(passages, Unsure()).search(question) == []
+
+
+def test_ready_made_vectors_are_used():
+    class QuestionsOnly(FakeEmbedder):
+        def passages(self, texts):
+            raise AssertionError("the passages were already done")
+
+    passages = [passage("Bread needs flour."), passage("The automobile stopped.")]
+    vectors = FakeEmbedder().passages([p.text for p in passages])
+    assert Index(passages, QuestionsOnly(), vectors).search("vehicle")[0].passage is passages[1]

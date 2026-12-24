@@ -4,7 +4,7 @@ Ask questions about research papers and see the exact page each answer comes fro
 
 - Upload up to 10 PDFs and ask in plain English.
 - Every source opens on the original page with the passage highlighted.
-- If the papers do not contain the answer, it says so instead of guessing.
+- If nothing in the papers looks related, it says so. Questions close to the topic can still get through; see [Results](#results).
 - Citations and numbers in a written answer are checked against the source text.
 
 ## Run it
@@ -19,12 +19,14 @@ pip install -r requirements.txt
 streamlit run app/app.py
 ```
 
+Run these inside the project folder. From anywhere else, the settings and your API key are not found.
+
 It works straight away as a search tool. Two parts are optional:
 
 | Part | What it adds | How to turn it on |
 |---|---|---|
 | Written answers | A short answer with citations | Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and add an API key from Groq or another provider with an OpenAI-style API |
-| Meaning search | Finds passages that use different words from your question | Press **Turn on meaning search** (downloads a 67 MB model once) |
+| Meaning search | Finds passages that use different words from your question | Switch on **Meaning search** in the sidebar (downloads a 67 MB model once, to `.cache/paper-rag` in your user folder) |
 
 **Privacy:** papers are kept in memory only. With written answers on, your question and up to six matching passages are sent to the AI provider. The full PDF is not.
 
@@ -40,19 +42,32 @@ More detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)
 
 ## Results
 
-Keyword search only, on 20 published papers (1,057 passages):
+On 20 published papers (1,057 passages). Each question was asked twice: once written while looking at the paper, and once reworded to avoid the paper's own terms.
 
-| Measure | Result |
-|---|---|
-| Right passage ranked first | 10 of 24 |
-| Right passage in the top 3 | 20 of 24 |
-| Right passage in the top 6 | 22 of 24 |
-| Unrelated questions refused | 8 of 8 |
+| Measure | Keywords only | Keywords + meaning |
+|---|---|---|
+| **Original questions:** right passage first | 10 of 24 | 12 of 24 |
+| Right passage in the top 3 | 20 of 24 | 19 of 24 |
+| Right passage in the top 6 | 22 of 24 | 22 of 24 |
+| **Reworded questions:** right passage first | 7 of 24 | 7 of 24 |
+| Right passage in the top 3 | 14 of 24 | 14 of 24 |
+| Right passage in the top 6 | 17 of 24 | 16 of 24 |
+| Unrelated questions refused | 8 of 8 | 7 of 8 |
+| Harder unrelated questions refused | 2 of 6 | 2 of 6 |
 
-This is a small test. The questions were written while looking at the papers, so real questions may do worse. Meaning search and written answers have not been measured yet. The papers are not included because of copyright; the questions are in `evaluation/questions.json`.
+What this shows:
+
+- **Meaning search did not clearly help**, so it is off by default. It found some passages that keywords missed and lost others.
+- **Wording matters.** Rewording the questions lowered the top 6 result from 22 to 17.
+- **Refusing is weak on harder questions.** For example, "What learning rate was used to train GPT-4?" shares common research words with the papers, so passages are shown.
+
+Meaning search took about 40 to 55 ms per passage to prepare on a laptop CPU, so roughly 2 seconds for a typical paper. Keyword search needs no preparation worth noticing.
+
+This is a small test, so differences of one or two questions mean little. The reworded and harder questions were written by the AI assistant used on this project, not by real users. Written answers have not been measured yet. The papers are not included because of copyright; the questions are in `evaluation/questions.json`.
 
 ```
 python scripts/evaluate.py FOLDER_WITH_PDFS
+python scripts/evaluate.py FOLDER_WITH_PDFS --semantic
 ```
 
 ## Limits
@@ -60,6 +75,8 @@ python scripts/evaluate.py FOLDER_WITH_PDFS
 - English papers with real text. Scanned papers need OCR, which is not included.
 - Tables and equations are read as plain text, so their layout is lost.
 - Page numbers are positions in the PDF, which can differ from the printed number.
+- Each question is answered on its own. Follow-ups such as "and the second one?" do not remember the last answer.
+- A visit is limited to 30 questions, and reloading the page starts a new visit. A public demo also needs a spending limit at the AI provider.
 - A sentence that continues on the next page is cut in two.
 
 ## Tests

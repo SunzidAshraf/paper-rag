@@ -12,6 +12,7 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 import numpy as np
@@ -19,6 +20,7 @@ import numpy as np
 from .chunking import Passage
 
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
+MODEL_FOLDER = Path.home() / ".cache" / "paper-rag"  # the default is the Temp folder, which gets cleaned
 MIN_COVERAGE = 0.4  # share of the question's important words the best passages must contain
 MIN_SIMILARITY = 0.62  # or how close in meaning the best passage must be
 _STOPWORDS = (
@@ -40,10 +42,11 @@ class FastEmbedder:
     def __init__(self, download: bool = False) -> None:
         from fastembed import TextEmbedding
 
-        self._model = TextEmbedding(MODEL_NAME, local_files_only=not download)
+        self._model = TextEmbedding(MODEL_NAME, cache_dir=str(MODEL_FOLDER), local_files_only=not download)
 
     def passages(self, texts: Sequence[str]) -> np.ndarray:
-        return _unit(np.array(list(self._model.passage_embed(list(texts), batch_size=32))))
+        # On a CPU, one at a time was about 25% faster than batches of 32, with the same result.
+        return _unit(np.array(list(self._model.passage_embed(list(texts), batch_size=1))))
 
     def question(self, text: str) -> np.ndarray:
         return _unit(np.array(list(self._model.query_embed(text))))[0]
@@ -90,14 +93,19 @@ def question_terms(question: str) -> list[str]:
 class Index:
     """Everything needed to search a set of passages. Kept in memory only."""
 
-    def __init__(self, passages: Sequence[Passage], embedder: Embedder | None = None) -> None:
+    def __init__(
+        self, passages: Sequence[Passage], embedder: Embedder | None = None, vectors: np.ndarray | None = None
+    ) -> None:
+        """Pass vectors when they were made earlier. Otherwise the embedder makes them now, which is slow."""
         self.passages = list(passages)
         self._counts = [Counter(tokenize(p.text)) for p in self.passages]
         lengths = np.array([sum(c.values()) for c in self._counts], dtype=float)
         self._length_ratio = lengths / max(lengths.mean(), 1.0) if len(lengths) else lengths
         self._document_frequency = Counter(term for counts in self._counts for term in counts)
         self._embedder = embedder
-        self._vectors = embedder.passages([p.text for p in self.passages]) if embedder and self.passages else None
+        if vectors is None and embedder and self.passages:
+            vectors = embedder.passages([p.text for p in self.passages])
+        self._vectors = vectors
 
     def _idf(self, term: str) -> float:
         n, df = len(self.passages), self._document_frequency[term]
@@ -136,6 +144,8 @@ class Index:
                 merged[index] = merged.get(index, 0.0) + 1 / (60 + rank)
         best = sorted(merged, key=lambda index: -merged[index])[:limit]
         hits = [Hit(self.passages[i], merged[i]) for i in best]
-        if self.coverage(question, hits) < MIN_COVERAGE and similarity < MIN_SIMILARITY:
+        # Judge the words by the keyword results, so that turning on meaning search does not change this check.
+        by_words = [Hit(self.passages[i], keyword[i]) for i in keyword_order[:limit]]
+        if self.coverage(question, by_words) < MIN_COVERAGE and similarity < MIN_SIMILARITY:
             return []
         return hits

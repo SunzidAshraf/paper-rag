@@ -33,34 +33,37 @@ def main() -> None:
     options = parser.parse_args()
 
     questions = json.loads((ROOT / "evaluation" / "questions.json").read_text(encoding="utf-8"))
+    for folder in options.folders:
+        if not any(folder.glob("*.pdf")):
+            parser.error(f"There are no PDFs in '{folder}'. Check the path.")
     files = [path for folder in options.folders for path in sorted(folder.glob("*.pdf"))]
     passages = [passage for path in files for passage in make_passages(path.name, read_pdf(path.read_bytes()))]
     names = {passage.paper for passage in passages}
     index = Index(passages, FastEmbedder(download=True) if options.semantic else None)
 
-    ranks = []
+    print(f"{len(names)} papers, {len(passages)} passages, meaning search {'on' if options.semantic else 'off'}")
     for item in questions["answerable"]:
         if not any(name.startswith(item["paper"]) for name in names):
             parser.error(f"No PDF starting with '{item['paper']}' was found.")
         if not any(p.paper.startswith(item["paper"]) and item["evidence"].lower() in p.text.lower() for p in passages):
             print("evidence text is missing from the paper:", item)
-        rank = position(index.search(item["question"]), item["paper"], item["evidence"])
-        ranks.append(rank)
-        if rank != 1:
-            print(f"rank {rank}: {item['question']}")
-    refused = 0
-    for question in questions["unrelated"]:
-        empty = not index.search(question)
-        refused += empty
-        if not empty:
+    for wording in ("question", "reworded"):
+        ranks = []
+        print(f"\n== {wording}")
+        for item in questions["answerable"]:
+            rank = position(index.search(item[wording]), item["paper"], item["evidence"])
+            ranks.append(rank)
+            if rank is None:
+                print("not found:", item[wording])
+        total = len(ranks)
+        for limit in (1, 3, 6):
+            good = sum(rank is not None and rank <= limit for rank in ranks)
+            print(f"right passage in top {limit}: {good}/{total} ({good / total:.0%})")
+    for group in ("unrelated", "unrelated_harder"):
+        accepted = [question for question in questions[group] if index.search(question)]
+        print(f"\n== {group}\nrefused: {len(questions[group]) - len(accepted)}/{len(questions[group])}")
+        for question in accepted:
             print("not refused:", question)
-
-    total = len(ranks)
-    print(f"\n{len(names)} papers, {len(passages)} passages, {total} questions")
-    for limit in (1, 3, 6):
-        good = sum(rank is not None and rank <= limit for rank in ranks)
-        print(f"right passage in top {limit}: {good}/{total} ({good / total:.0%})")
-    print(f"unrelated questions refused: {refused}/{len(questions['unrelated'])}")
 
 
 if __name__ == "__main__":
