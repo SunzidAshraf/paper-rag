@@ -7,6 +7,10 @@ Ask questions about research papers and see the exact page each answer comes fro
 - If nothing in the papers looks related, it says so. Questions close to the topic can still get through; see [Results](#results).
 - Citations and numbers in a written answer are checked against the source text.
 
+<img src="docs/screenshot.png" width="620" alt="A question, the best matching passage, and the same passage highlighted on the PDF page">
+
+*Asking this project's own guide a question. Written answers and meaning search are off here.*
+
 ## Run it
 
 Needs Python 3.11 or newer.
@@ -63,7 +67,7 @@ What this shows:
 
 Meaning search took about 40 to 55 ms per passage to prepare on a laptop CPU, so roughly 2 seconds for a typical paper. Keyword search needs no preparation worth noticing.
 
-This is a small test, so differences of one or two questions mean little. The reworded and harder questions were written by the AI assistant used on this project, not by real users. Written answers have not been measured yet. The papers are not included because of copyright; the questions are in `evaluation/questions.json`.
+This is a small test, so differences of one or two questions mean little. The reworded and harder questions were written by the AI assistant used on this project, not by real users. Written answers have not been tested with a real AI model yet. The papers are not included because of copyright; the questions are in `evaluation/questions.json`.
 
 ```
 python scripts/evaluate.py FOLDER_WITH_PDFS
@@ -85,3 +89,7 @@ python scripts/evaluate.py FOLDER_WITH_PDFS --semantic
 pip install -r requirements-dev.txt
 pytest
 ```
+
+## Licence
+
+[MIT](LICENSE)

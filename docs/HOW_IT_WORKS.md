@@ -11,7 +11,7 @@
 | `answer.py` | Passages to checked answer | Strict prompt, then code that checks the reply |
 | `app/app.py` | The web page | Streamlit |
 
-## Questions an interviewer may ask
+## Design questions
 
 **Why not send the whole paper to the model?**
 It costs more, hits free limits quickly, and makes it harder to know which page an answer came from.
