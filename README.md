@@ -52,7 +52,7 @@ More detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)
 
 ## Results
 
-On 20 published papers (1,057 passages). Each question was asked twice: once written while looking at the paper, and once reworded to avoid the paper's own terms.
+On 19 published papers. The test used 20 PDF files (1,057 passages), but one paper was in there twice under two names. Without the copy (999 passages), every search result below stays the same. Each question was asked twice: once written while looking at the paper, and once reworded to avoid the paper's own terms.
 
 | Measure | Keywords only | Keywords + meaning |
 |---|---|---|

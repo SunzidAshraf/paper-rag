@@ -36,7 +36,7 @@ So that an idea sitting on the border between two passages is complete in at lea
 Four steps: weak matches are refused before the model is asked; the prompt allows only the given passages; citations to passages that don't exist are removed; numbers missing from the cited passages are flagged. This lowers the risk but does not remove it. A wrong sentence can still carry a real citation, which is why the page is shown.
 
 **How did you test it?**
-24 questions with known evidence, each asked in two wordings, and 14 unrelated questions, on 20 papers. With keywords, the right passage was in the top 6 for 22 of 24 original questions and 17 of 24 reworded ones. It is a small test and I say so.
+24 questions with known evidence, each asked in two wordings, and 14 unrelated questions, on 19 papers. With keywords, the right passage was in the top 6 for 22 of 24 original questions and 17 of 24 reworded ones. It is a small test and I say so.
 
 **How good are the written answers?**
 On 24 questions, 21 answers were correct, 1 was partly correct, 1 was wrong, and 1 was "not found" although the paper had the answer. With reworded questions, 18 were correct. All 14 unrelated questions were refused. The wrong answer had real citations and no warning, because search missed the right passage and the model used related text instead. So better search would help more than a better prompt.
